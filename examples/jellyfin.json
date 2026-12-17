@@ -1,7 +1,7 @@
 {
     "id": "jellyfin",
     "name": "Jellyfin",
-    "version": 7,
+    "version": 9,
     "transport": "rest",
     "auth": {
         "type": "login",
@@ -31,7 +31,10 @@
                         "Recursive": "{recursive}",
                         "SearchTerm": "{searchText}",
                         "SortBy": "IndexNumber,SortName",
-                        "SortOrder": "Ascending"
+                        "SortOrder": "Ascending",
+                        "Fields": "MediaSources",
+                        "StartIndex": "{startIndex}",
+                        "Limit": "{perPage}"
                     }
                 },
                 "itemsPath": "Items",
@@ -40,7 +43,7 @@
                     "title": "Name",
                     "durationPath": "RunTimeTicks",
                     "durationDivisor": 10000000,
-                    "fileSizePath": null,
+                    "fileSizePath": "MediaSources[0].Size",
                     "screenshotURLPath": null,
                     "streamURLPath": null,
                     "castPath": null,
