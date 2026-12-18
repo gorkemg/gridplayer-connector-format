@@ -22,7 +22,7 @@ auth flow, a new field-mapping shape. Targeting a different server, a
 different query, or different field names never requires a version bump;
 the interpreter is generic over those already.
 
-The current format version is **8**.
+The current format version is **9**.
 
 | Version | Added |
 |---|---|
@@ -34,6 +34,7 @@ The current format version is **8**.
 | 6 | Array-mapping paths accept a filter bracket, `[key=value]` / `[key!=value]`, alongside `[]` — e.g. `People[Type=Actor].Name` keeps only the cast entries that are actors. Bumped (unlike a purely additive display field) because an older client can't interpret the bracket and would silently map *no* elements — an empty cast that looks like "none" — instead of refusing the connector. See [Path syntax reference](#path-syntax-reference). |
 | 7 | `auth.headerValueTemplate` — the resolved token embedded inside a static header value (via a literal `{token}` placeholder) instead of sent under its own header, for a server whose auth header combines a client-identification string and the token in one value. See [`auth`](#auth). |
 | 8 | `browse.rest.remuxStreamRequest` + `itemMapping.containerPath` — a server-side HLS remux route for files whose container GridPlayer can't play directly (MKV, WebM, AVI, …), plus the `{uniqueId}` placeholder for it. Bumped so a connector whose library largely depends on this route can require it. An older client ignores both fields and keeps playing the direct stream, so a connector for which remux is only an improvement (Plex, Jellyfin) can keep its lower `version` and stay installable on older GridPlayer builds. See [Server-side remux](#server-side-remux-browserestremuxstreamrequest-v8). |
+| 9 | The `{startIndex}` placeholder (`(page - 1) × perPage`, the zero-based offset of the requested page) in a REST item listing, alongside `{page}`/`{perPage}`, for a server that pages by offset rather than page number (Jellyfin's `StartIndex`, Plex's `X-Plex-Container-Start`). Category-source listings already resolved it. Bumped because an older client drops the unresolved placeholder, so every page would start at the first item: the library would repeat or stop after its first page instead of the connector being refused. See [REST](#rest-browserest). |
 
 Ratings, favoriting, view-count, and several informational `itemMapping`
 fields (cover image, codecs, bitrate, frame rate, resolution) were added to
@@ -321,7 +322,9 @@ same way it builds the stream URL.
 
 `path`/`query` values use **`{placeholder}`** substitution (single braces,
 unlike the double-brace GraphQL variable templates above) from context that
-includes the current item's own `id`, the search text, page/perPage, sort
+includes the current item's own `id`, the search text, `{page}`/`{perPage}`,
+`{startIndex}` (v9: the zero-based offset of the page, `(page - 1) × perPage`,
+for a server that pages by offset), sort
 field/direction, plus any REST path placeholders your server needs (e.g.
 `{userId}`, `{parentId}`). A query value whose placeholder never got resolved
 (e.g. `{parentId}` when nothing is selected yet) is dropped from the request
