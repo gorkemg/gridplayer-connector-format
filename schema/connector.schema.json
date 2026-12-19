@@ -158,7 +158,55 @@
         "ratingFilterScale": { "$ref": "#/$defs/nullableNumber" },
         "ratingFilterExclusiveComparator": { "$ref": "#/$defs/nullableBoolean" },
         "ratingFilterModifierToken": { "$ref": "#/$defs/nullableString" },
-        "itemDetail": { "oneOf": [{ "$ref": "#/$defs/itemDetailSpec" }, { "type": "null" }] }
+        "itemDetail": { "oneOf": [{ "$ref": "#/$defs/itemDetailSpec" }, { "type": "null" }] },
+        "presentation": { "oneOf": [{ "$ref": "#/$defs/presentationSpec" }, { "type": "null" }] }
+      }
+    },
+
+    "presentationSpec": {
+      "description": "v9: how GridPlayer should show this server's library. Every field is optional; unknown values are ignored rather than rejected.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "layout": { "type": ["string", "null"], "description": "home | facets | browser" },
+        "artwork": { "oneOf": [{ "$ref": "#/$defs/artworkSpec" }, { "type": "null" }] },
+        "itemKind": { "oneOf": [{ "$ref": "#/$defs/itemKindSpec" }, { "type": "null" }] },
+        "shelves": { "oneOf": [{ "type": "array", "items": { "$ref": "#/$defs/shelfSpec" } }, { "type": "null" }] }
+      }
+    },
+
+    "artworkSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "aspect": { "type": ["string", "null"], "description": "\"w:h\", e.g. \"2:3\" or \"16:9\"" },
+        "aspectByKind": { "oneOf": [{ "type": "object", "additionalProperties": { "type": "string" } }, { "type": "null" }] }
+      }
+    },
+
+    "itemKindSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["map"],
+      "properties": {
+        "path": { "$ref": "#/$defs/nullableString" },
+        "map": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+
+    "shelfSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "$ref": "#/$defs/nullableString" },
+        "rest": { "oneOf": [{ "$ref": "#/$defs/restListingSpec" }, { "type": "null" }] },
+        "graphql": { "oneOf": [{ "$ref": "#/$defs/graphqlBrowseSpec" }, { "type": "null" }] },
+        "forEachCategory": { "$ref": "#/$defs/nullableString" },
+        "sortField": { "$ref": "#/$defs/nullableString" },
+        "sortDirection": { "$ref": "#/$defs/nullableString" },
+        "limit": { "type": ["integer", "null"] }
       }
     },
 
@@ -321,7 +369,13 @@
         "widthPath": { "$ref": "#/$defs/nullableString" },
         "heightPath": { "$ref": "#/$defs/nullableString" },
         "viewCountPath": { "$ref": "#/$defs/nullableString" },
-        "containerPath": { "$ref": "#/$defs/nullableString" }
+        "containerPath": { "$ref": "#/$defs/nullableString" },
+        "yearPath": { "$ref": "#/$defs/nullableString" },
+        "resumePositionPath": { "$ref": "#/$defs/nullableString" },
+        "resumePositionDivisor": { "$ref": "#/$defs/nullableNumber" },
+        "parentTitlePath": { "$ref": "#/$defs/nullableString" },
+        "parentIndexPath": { "$ref": "#/$defs/nullableString" },
+        "indexPath": { "$ref": "#/$defs/nullableString" }
       }
     },
 

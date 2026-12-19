@@ -34,7 +34,7 @@ The current format version is **9**.
 | 6 | Array-mapping paths accept a filter bracket, `[key=value]` / `[key!=value]`, alongside `[]` — e.g. `People[Type=Actor].Name` keeps only the cast entries that are actors. Bumped (unlike a purely additive display field) because an older client can't interpret the bracket and would silently map *no* elements — an empty cast that looks like "none" — instead of refusing the connector. See [Path syntax reference](#path-syntax-reference). |
 | 7 | `auth.headerValueTemplate` — the resolved token embedded inside a static header value (via a literal `{token}` placeholder) instead of sent under its own header, for a server whose auth header combines a client-identification string and the token in one value. See [`auth`](#auth). |
 | 8 | `browse.rest.remuxStreamRequest` + `itemMapping.containerPath` — a server-side HLS remux route for files whose container GridPlayer can't play directly (MKV, WebM, AVI, …), plus the `{uniqueId}` placeholder for it. Bumped so a connector whose library largely depends on this route can require it. An older client ignores both fields and keeps playing the direct stream, so a connector for which remux is only an improvement (Plex, Jellyfin) can keep its lower `version` and stay installable on older GridPlayer builds. See [Server-side remux](#server-side-remux-browserestremuxstreamrequest-v8). |
-| 9 | The `{startIndex}` placeholder (`(page - 1) × perPage`, the zero-based offset of the requested page) in a REST item listing, alongside `{page}`/`{perPage}`, for a server that pages by offset rather than page number (Jellyfin's `StartIndex`, Plex's `X-Plex-Container-Start`). Category-source listings already resolved it. Bumped because an older client drops the unresolved placeholder, so every page would start at the first item: the library would repeat or stop after its first page instead of the connector being refused. See [REST](#rest-browserest). |
+| 9 | The `{startIndex}` placeholder (`(page - 1) × perPage`, the zero-based offset of the requested page) in a REST item listing, alongside `{page}`/`{perPage}`, for a server that pages by offset rather than page number (Jellyfin's `StartIndex`, Plex's `X-Plex-Container-Start`). Category-source listings already resolved it. Bumped because an older client drops the unresolved placeholder, so every page would start at the first item: the library would repeat or stop after its first page instead of the connector being refused. See [REST](#rest-browserest). Also in v9, purely additive: [`browse.presentation`](#presentation-browsepresentation-v9) (how GridPlayer shows the library: layout, artwork aspect per item kind, a kind map, shelves for a start page) and the informational `itemMapping` fields `yearPath`, `resumePositionPath`/`resumePositionDivisor`, `parentTitlePath`, `parentIndexPath` and `indexPath`. An older client ignores them. |
 
 Ratings, favoriting, view-count, and several informational `itemMapping`
 fields (cover image, codecs, bitrate, frame rate, resolution) were added to
@@ -376,7 +376,13 @@ string or a whole-number JSON value (some REST APIs report a bare integer).
   "widthPath": null,
   "heightPath": null,
   "viewCountPath": null,            // optional — see Ratings, favorites, and actions
-  "containerPath": null             // optional (v8+) — see Server-side remux
+  "containerPath": null,            // optional (v8+) — see Server-side remux
+  "yearPath": null,                 // optional (v9+) — release year, shown under a poster
+  "resumePositionPath": null,       // optional (v9+) — where the user stopped, for a progress bar
+  "resumePositionDivisor": null,    // optional — e.g. 10000000 for 100ns ticks, 1000 for milliseconds
+  "parentTitlePath": null,          // optional (v9+) — an episode's show title
+  "parentIndexPath": null,          // optional (v9+) — an episode's season number
+  "indexPath": null                 // optional (v9+) — an episode's number within its season
 }
 ```
 
@@ -565,6 +571,57 @@ still wraps the result in the listing's own shape (e.g. Plex:
 `null`/omitted entirely (every connector before this field existed) means
 this capability doesn't exist for this connector — a video opened from the
 Media Library then just keeps whatever came with it already.
+
+## Presentation (`browse.presentation`, v9+)
+
+Everything above describes how GridPlayer *loads* a library. The optional
+`presentation` block describes how it should *show* it. Every field is
+optional and lenient: an unknown `layout`, aspect or kind is ignored and
+GridPlayer falls back to its own choice, so a connector written for a later
+format stays usable.
+
+```jsonc
+"presentation": {
+  "layout": "home",                     // "home" | "facets" | "browser"
+  "artwork": {
+    "aspect": "2:3",                    // default image shape, "w:h"
+    "aspectByKind": { "episode": "16:9", "video": "16:9" }
+  },
+  "itemKind": {
+    "path": null,                       // defaults to itemMapping.typePath
+    "map": { "Movie": "movie", "Series": "series", "Episode": "episode", "BoxSet": "collection" }
+  },
+  "shelves": [
+    { "id": "continueWatching", "title": "continueWatching", "rest": { /* a RESTListingSpec */ } },
+    { "id": "libraries", "forEachCategory": "Libraries", "sortField": "date", "sortDirection": "desc" }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `layout` | `home`: a start page of shelves (needs at least one usable shelf). `facets`: one filterable grid with chips for tags, people, rating and favorites. `browser`: a plain folder-style grid. |
+| `artwork.aspect` | Shape of an item's image as `"w:h"`. Default `16:9`. |
+| `artwork.aspectByKind` | Per canonical kind, for servers whose primary image is a poster for a movie but a still for an episode (Jellyfin, Plex). |
+| `itemKind.map` | Server type value → canonical kind: `movie`, `series`, `season`, `episode`, `collection`, `video`, `folder`. Unmapped values have no kind and are shown like a plain video. |
+| `shelves[]` | Rows of a `home` layout, top to bottom. `id` is required and unique. |
+
+A shelf either has a request of its own (`rest`, a
+[`RESTListingSpec`](#rest-browserest), or `graphql`, a
+[`GraphQLBrowseSpec`](#graphql-browsegraphql), matching `transport`) or
+names a category source in `forEachCategory`: then every entry of that
+source (e.g. every Jellyfin library) becomes a shelf titled after the entry,
+showing the connector's normal item listing scoped to it, sorted by the
+canonical `sortField`/`sortDirection`. A shelf's own request resolves the
+same placeholders as the main listing plus `{userId}` (for a `login`
+connector); `{perPage}` is the shelf's `limit` (default 20). `title` is
+either a canonical token GridPlayer translates (`continueWatching`,
+`nextUp`, `recentlyAdded`) or literal text.
+
+Without a `presentation` block, or with an unknown or unusable `layout`,
+GridPlayer picks `facets` when the item mapping has `tagsPath` or
+`castPath` (or the connector declares `tagsLookup`), otherwise `browser`.
+A user can override the layout per source either way.
 
 ## Ratings, favorites, and actions
 
