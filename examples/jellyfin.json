@@ -50,7 +50,13 @@
                     "tagsPath": null,
                     "chapters": null,
                     "typePath": "Type",
-                    "containerPath": "Container"
+                    "containerPath": "Container",
+                    "yearPath": "ProductionYear",
+                    "resumePositionPath": "UserData.PlaybackPositionTicks",
+                    "resumePositionDivisor": 10000000,
+                    "parentTitlePath": "SeriesName",
+                    "parentIndexPath": "ParentIndexNumber",
+                    "indexPath": "IndexNumber"
                 }
             },
             "streamRequest": { "method": "GET", "path": "Videos/{id}/stream", "query": { "Static": "true" } },
@@ -90,6 +96,45 @@
                 "selectionContextKey": "parentId"
             }
         ],
-        "containerTypeValues": ["Series", "Season"]
+        "containerTypeValues": ["Series", "Season"],
+        "presentation": {
+            "layout": "home",
+            "artwork": { "aspect": "2:3", "aspectByKind": { "episode": "16:9", "video": "16:9", "folder": "16:9" } },
+            "itemKind": {
+                "map": {
+                    "Movie": "movie", "Series": "series", "Season": "season", "Episode": "episode",
+                    "BoxSet": "collection", "Video": "video", "Folder": "folder", "CollectionFolder": "folder"
+                }
+            },
+            "shelves": [
+                {
+                    "id": "continueWatching",
+                    "title": "continueWatching",
+                    "rest": {
+                        "listRequest": {
+                            "method": "GET",
+                            "path": "UserItems/Resume",
+                            "query": { "UserId": "{userId}", "MediaTypes": "Video", "Limit": "{perPage}" }
+                        },
+                        "itemsPath": "Items",
+                        "itemMapping": {
+                            "id": "Id",
+                            "title": "Name",
+                            "durationPath": "RunTimeTicks",
+                            "durationDivisor": 10000000,
+                            "typePath": "Type",
+                            "containerPath": "Container",
+                            "yearPath": "ProductionYear",
+                            "resumePositionPath": "UserData.PlaybackPositionTicks",
+                            "resumePositionDivisor": 10000000,
+                            "parentTitlePath": "SeriesName",
+                            "parentIndexPath": "ParentIndexNumber",
+                            "indexPath": "IndexNumber"
+                        }
+                    }
+                },
+                { "id": "libraries", "forEachCategory": "Libraries", "sortField": "date", "sortDirection": "desc" }
+            ]
+        }
     }
 }
